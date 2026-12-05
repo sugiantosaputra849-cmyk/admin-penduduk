@@ -52,6 +52,8 @@ export function ResidentListView({
 
   // Filters
   const [filterDusun, setFilterDusun] = useState<string>('Semua');
+  const [filterRt, setFilterRt] = useState<string>('Semua');
+  const [filterRw, setFilterRw] = useState<string>('Semua');
   const [filterGender, setFilterGender] = useState<string>('Semua');
   const [filterAgeCat, setFilterAgeCat] = useState<string>('Semua');
   const [filterStatus, setFilterStatus] = useState<string>('Semua');
@@ -60,10 +62,24 @@ export function ResidentListView({
   // Delete confirm modal state
   const [deletingResident, setDeletingResident] = useState<Resident | null>(null);
 
-  // Extract available unique Dusun & Pekerjaan for select dropdowns
+  // Extract available unique Dusun, RT, RW & Pekerjaan for select dropdowns
   const availableDusuns = useMemo(() => {
     const dusuns = new Set(residents.map((r) => r.dusun).filter(Boolean));
     return ['Semua', ...Array.from(dusuns)];
+  }, [residents]);
+
+  const availableRTs = useMemo(() => {
+    const rts = Array.from(
+      new Set(residents.map((r) => (r.rt || '').trim()).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    return ['Semua', ...rts];
+  }, [residents]);
+
+  const availableRWs = useMemo(() => {
+    const rws = Array.from(
+      new Set(residents.map((r) => (r.rw || '').trim()).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    return ['Semua', ...rws];
   }, [residents]);
 
   const availableJobs = useMemo(() => {
@@ -93,6 +109,12 @@ export function ResidentListView({
       // Dusun Filter
       if (filterDusun !== 'Semua' && r.dusun !== filterDusun) return false;
 
+      // RT Filter
+      if (filterRt !== 'Semua' && (r.rt || '').trim() !== filterRt) return false;
+
+      // RW Filter
+      if (filterRw !== 'Semua' && (r.rw || '').trim() !== filterRw) return false;
+
       // Gender Filter
       if (filterGender !== 'Semua' && r.jenisKelamin !== filterGender) return false;
 
@@ -111,11 +133,13 @@ export function ResidentListView({
 
       return true;
     });
-  }, [residents, searchQuery, filterDusun, filterGender, filterAgeCat, filterStatus, filterPekerjaan]);
+  }, [residents, searchQuery, filterDusun, filterRt, filterRw, filterGender, filterAgeCat, filterStatus, filterPekerjaan]);
 
   const resetFilters = () => {
     setSearchQuery('');
     setFilterDusun('Semua');
+    setFilterRt('Semua');
+    setFilterRw('Semua');
     setFilterGender('Semua');
     setFilterAgeCat('Semua');
     setFilterStatus('Semua');
@@ -125,6 +149,8 @@ export function ResidentListView({
   const hasActiveFilters = 
     searchQuery || 
     filterDusun !== 'Semua' || 
+    filterRt !== 'Semua' || 
+    filterRw !== 'Semua' || 
     filterGender !== 'Semua' || 
     filterAgeCat !== 'Semua' || 
     filterStatus !== 'Semua' ||
@@ -225,9 +251,9 @@ export function ResidentListView({
         </div>
 
         {/* Filter Inputs Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs">
           {/* Search Input */}
-          <div className="col-span-2 sm:col-span-1">
+          <div className="col-span-2 sm:col-span-2 lg:col-span-1">
             <label className="block text-[10px] font-semibold text-slate-500 mb-1">Cari Kata Kunci</label>
             <div className="relative">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
@@ -253,6 +279,40 @@ export function ResidentListView({
             >
               {availableDusuns.map((d) => (
                 <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* RT Filter */}
+          <div>
+            <label className="block text-[10px] font-semibold text-slate-500 mb-1">RT</label>
+            <select
+              value={filterRt}
+              onChange={(e) => setFilterRt(e.target.value)}
+              className="w-full py-1.5 px-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-xs"
+              id="filter-rt-select"
+            >
+              {availableRTs.map((rt) => (
+                <option key={rt} value={rt}>
+                  {rt === 'Semua' ? 'Semua RT' : `RT ${rt}`}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* RW Filter */}
+          <div>
+            <label className="block text-[10px] font-semibold text-slate-500 mb-1">RW</label>
+            <select
+              value={filterRw}
+              onChange={(e) => setFilterRw(e.target.value)}
+              className="w-full py-1.5 px-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-xs"
+              id="filter-rw-select"
+            >
+              {availableRWs.map((rw) => (
+                <option key={rw} value={rw}>
+                  {rw === 'Semua' ? 'Semua RW' : `RW ${rw}`}
+                </option>
               ))}
             </select>
           </div>

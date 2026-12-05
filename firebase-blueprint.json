@@ -3,61 +3,118 @@
     "residents": {
       "title": "Data Kependudukan Desa",
       "description": "Koleksi data kependudukan seluruh warga Desa Waihatu",
+      "type": "object",
       "properties": {
-        "nik": { "type": "string", "description": "Nomor Induk Kependudukan (16 digit)" },
-        "noKk": { "type": "string", "description": "Nomor Kartu Keluarga (16 digit)" },
-        "nama": { "type": "string", "description": "Nama Lengkap Penduduk" },
-        "tempatLahir": { "type": "string", "description": "Tempat Lahir" },
-        "tanggalLahir": { "type": "string", "description": "Tanggal Lahir (YYYY-MM-DD)" },
-        "jenisKelamin": { "type": "string", "description": "Laki-laki / Perempuan" },
-        "agama": { "type": "string", "description": "Agama" },
-        "statusPerkawinan": { "type": "string", "description": "Status Perkawinan" },
-        "kewarganegaraan": { "type": "string", "description": "Kewarganegaraan" },
-        "pendidikan": { "type": "string", "description": "Tingkat Pendidikan" },
-        "pekerjaan": { "type": "string", "description": "Pekerjaan" },
-        "hubunganKk": { "type": "string", "description": "Hubungan Dalam Keluarga" },
-        "alamat": { "type": "string", "description": "Alamat Tempat Tinggal" },
-        "dusun": { "type": "string", "description": "Nama Dusun" },
-        "rt": { "type": "string", "description": "Nomor RT" },
-        "rw": { "type": "string", "description": "Nomor RW" },
-        "statusPenduduk": { "type": "string", "description": "Status Keberadaan Penduduk" },
-        "noHp": { "type": "string", "description": "Nomor Telepon/HP" },
-        "createdAt": { "type": "string", "description": "Waktu Pembuatan Record" },
-        "updatedAt": { "type": "string", "description": "Waktu Update Terakhir" }
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nik": { "type": "string", "maxLength": 32, "description": "Nomor Induk Kependudukan (16 digit)" },
+        "noKk": { "type": "string", "maxLength": 32, "description": "Nomor Kartu Keluarga (16 digit)" },
+        "nama": { "type": "string", "maxLength": 200, "description": "Nama Lengkap Penduduk" },
+        "tempatLahir": { "type": "string", "maxLength": 100, "description": "Tempat Lahir" },
+        "tanggalLahir": { "type": "string", "maxLength": 32, "description": "Tanggal Lahir (YYYY-MM-DD)" },
+        "jenisKelamin": { "type": "string", "maxLength": 30, "enum": ["Laki-laki", "Perempuan"] },
+        "agama": { "type": "string", "maxLength": 50 },
+        "statusPerkawinan": { "type": "string", "maxLength": 50 },
+        "tanggalPerkawinan": { "type": "string", "maxLength": 32 },
+        "kewarganegaraan": { "type": "string", "maxLength": 20, "enum": ["WNI", "WNA"] },
+        "namaAyah": { "type": "string", "maxLength": 200 },
+        "namaIbu": { "type": "string", "maxLength": 200 },
+        "pendidikan": { "type": "string", "maxLength": 50 },
+        "pekerjaan": { "type": "string", "maxLength": 100 },
+        "hubunganKk": { "type": "string", "maxLength": 50 },
+        "alamat": { "type": "string", "maxLength": 500 },
+        "dusun": { "type": "string", "maxLength": 100 },
+        "rt": { "type": "string", "maxLength": 16 },
+        "rw": { "type": "string", "maxLength": 16 },
+        "statusPenduduk": { "type": "string", "maxLength": 50 },
+        "noHp": { "type": "string", "maxLength": 32 },
+        "foto": { "type": "string", "maxLength": 500000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
       },
-      "required": ["nik", "nama", "jenisKelamin", "dusun"]
+      "required": ["id", "nik", "noKk", "nama", "jenisKelamin", "dusun", "createdAt", "updatedAt"]
     },
     "village_profile": {
       "title": "Profil Desa Waihatu",
       "description": "Pengaturan profil, logo, dan pimpinan Desa Waihatu",
+      "type": "object",
       "properties": {
-        "namaDesa": { "type": "string" },
-        "kecamatan": { "type": "string" },
-        "kabupaten": { "type": "string" },
-        "provinsi": { "type": "string" },
-        "namaKepalaDesa": { "type": "string" },
-        "nipKepalaDesa": { "type": "string" },
-        "logoUrl": { "type": "string" },
-        "logoKabupatenUrl": { "type": "string" }
-      }
+        "namaDesa": { "type": "string", "maxLength": 100 },
+        "kecamatan": { "type": "string", "maxLength": 100 },
+        "kabupaten": { "type": "string", "maxLength": 100 },
+        "provinsi": { "type": "string", "maxLength": 100 },
+        "kodePos": { "type": "string", "maxLength": 20 },
+        "alamatKantor": { "type": "string", "maxLength": 500 },
+        "emailDesa": { "type": "string", "maxLength": 150 },
+        "teleponDesa": { "type": "string", "maxLength": 50 },
+        "namaKepalaDesa": { "type": "string", "maxLength": 150 },
+        "nipKepalaDesa": { "type": "string", "maxLength": 50 },
+        "tahunPendataan": { "type": "number" },
+        "logoUrl": { "type": "string", "maxLength": 900000 },
+        "logoKabupatenUrl": { "type": "string", "maxLength": 900000 }
+      },
+      "required": ["namaDesa", "kecamatan", "kabupaten", "provinsi", "namaKepalaDesa", "tahunPendataan"]
     },
     "admin_config": {
       "title": "Konfigurasi Admin",
       "description": "Username dan Password Admin untuk autentikasi sistem",
+      "type": "object",
       "properties": {
-        "username": { "type": "string" },
-        "password": { "type": "string" }
-      }
+        "username": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "password": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["username", "password"]
     },
     "backups": {
       "title": "Cadangan Snapshot",
       "description": "Koleksi snapshot cadangan database manual dan otomatis",
+      "type": "object",
       "properties": {
-        "label": { "type": "string" },
-        "timestamp": { "type": "string" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "maxLength": 250 },
+        "timestamp": { "type": "string", "maxLength": 64 },
         "count": { "type": "number" },
-        "type": { "type": "string" }
+        "sizeKb": { "type": "number" },
+        "type": { "type": "string", "maxLength": 32, "enum": ["auto", "manual", "pre-import"] },
+        "residentsData": { "type": "array" },
+        "profileData": { "type": "object" }
+      },
+      "required": ["id", "label", "timestamp", "count", "sizeKb", "type", "residentsData"]
+    },
+    "system_config": {
+      "title": "Konfigurasi Sistem & Auto-Backup",
+      "description": "Pengaturan sinkronisasi cloud, auto-backup, dan status inisialisasi database",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "frequency": { "type": "string", "maxLength": 32 },
+        "autoDownloadExcel": { "type": "boolean" },
+        "cloudSyncEnabled": { "type": "boolean" },
+        "lastBackupTime": { "type": "string", "maxLength": 64 },
+        "seeded": { "type": "boolean" },
+        "seededAt": { "type": "string", "maxLength": 64 }
       }
+    }
+  },
+  "firestore": {
+    "/residents/{residentId}": {
+      "schema": { "$ref": "#/entities/residents" },
+      "description": "Dokumen data masing-masing warga Desa Waihatu"
+    },
+    "/village_profile/{profileId}": {
+      "schema": { "$ref": "#/entities/village_profile" },
+      "description": "Dokumen profil resmi Pemerintah Desa Waihatu"
+    },
+    "/admin_config/{configId}": {
+      "schema": { "$ref": "#/entities/admin_config" },
+      "description": "Dokumen kredensial administrator sistem"
+    },
+    "/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/backups" },
+      "description": "Dokumen snapshot cadangan database di Cloud Firestore"
+    },
+    "/system_config/{configId}": {
+      "schema": { "$ref": "#/entities/system_config" },
+      "description": "Dokumen konfigurasi auto-backup dan status inisialisasi sistem"
     }
   }
 }

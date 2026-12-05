@@ -1,17 +1,168 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /residents/{document} {
-      allow read, write: if true;
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
     }
-    match /village_profile/{document} {
-      allow read, write: if true;
+
+    // Helper primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
-    match /admin_config/{document} {
-      allow read, write: if true;
+
+    function incoming() {
+      return request.resource.data;
     }
-    match /backups/{document} {
-      allow read, write: if true;
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprint: Resident
+    function isValidResident(data) {
+      return data.keys().hasAll(['id', 'nik', 'noKk', 'nama', 'jenisKelamin', 'dusun', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'nik', 'noKk', 'nama', 'tempatLahir', 'tanggalLahir', 'jenisKelamin',
+          'agama', 'statusPerkawinan', 'tanggalPerkawinan', 'kewarganegaraan',
+          'namaAyah', 'namaIbu', 'pendidikan', 'pekerjaan', 'hubunganKk',
+          'alamat', 'dusun', 'rt', 'rw', 'statusPenduduk', 'noHp', 'foto',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.nik is string && data.nik.size() <= 32
+        && data.noKk is string && data.noKk.size() <= 32
+        && data.nama is string && data.nama.size() > 0 && data.nama.size() <= 200
+        && data.jenisKelamin is string && data.jenisKelamin in ['Laki-laki', 'Perempuan']
+        && data.dusun is string && data.dusun.size() <= 100
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && (!('tempatLahir' in data) || (data.tempatLahir is string && data.tempatLahir.size() <= 100))
+        && (!('tanggalLahir' in data) || (data.tanggalLahir is string && data.tanggalLahir.size() <= 32))
+        && (!('agama' in data) || (data.agama is string && data.agama.size() <= 50))
+        && (!('statusPerkawinan' in data) || (data.statusPerkawinan is string && data.statusPerkawinan.size() <= 50))
+        && (!('tanggalPerkawinan' in data) || (data.tanggalPerkawinan is string && data.tanggalPerkawinan.size() <= 32))
+        && (!('kewarganegaraan' in data) || (data.kewarganegaraan is string && data.kewarganegaraan.size() <= 20))
+        && (!('namaAyah' in data) || (data.namaAyah is string && data.namaAyah.size() <= 200))
+        && (!('namaIbu' in data) || (data.namaIbu is string && data.namaIbu.size() <= 200))
+        && (!('pendidikan' in data) || (data.pendidikan is string && data.pendidikan.size() <= 50))
+        && (!('pekerjaan' in data) || (data.pekerjaan is string && data.pekerjaan.size() <= 100))
+        && (!('hubunganKk' in data) || (data.hubunganKk is string && data.hubunganKk.size() <= 50))
+        && (!('alamat' in data) || (data.alamat is string && data.alamat.size() <= 500))
+        && (!('rt' in data) || (data.rt is string && data.rt.size() <= 16))
+        && (!('rw' in data) || (data.rw is string && data.rw.size() <= 16))
+        && (!('statusPenduduk' in data) || (data.statusPenduduk is string && data.statusPenduduk.size() <= 50))
+        && (!('noHp' in data) || (data.noHp is string && data.noHp.size() <= 32))
+        && (!('foto' in data) || (data.foto is string && data.foto.size() <= 500000));
+    }
+
+    // Validation Blueprint: Village Profile
+    function isValidVillageProfile(data) {
+      return data.keys().hasAll(['namaDesa', 'kecamatan', 'kabupaten', 'provinsi', 'namaKepalaDesa', 'tahunPendataan'])
+        && data.keys().hasOnly([
+          'namaDesa', 'kecamatan', 'kabupaten', 'provinsi', 'kodePos',
+          'alamatKantor', 'emailDesa', 'teleponDesa', 'namaKepalaDesa',
+          'nipKepalaDesa', 'tahunPendataan', 'logoUrl', 'logoKabupatenUrl'
+        ])
+        && data.namaDesa is string && data.namaDesa.size() > 0 && data.namaDesa.size() <= 100
+        && data.kecamatan is string && data.kecamatan.size() <= 100
+        && data.kabupaten is string && data.kabupaten.size() <= 100
+        && data.provinsi is string && data.provinsi.size() <= 100
+        && data.namaKepalaDesa is string && data.namaKepalaDesa.size() <= 150
+        && data.tahunPendataan is number
+        && (!('kodePos' in data) || (data.kodePos is string && data.kodePos.size() <= 20))
+        && (!('alamatKantor' in data) || (data.alamatKantor is string && data.alamatKantor.size() <= 500))
+        && (!('emailDesa' in data) || (data.emailDesa is string && data.emailDesa.size() <= 150))
+        && (!('teleponDesa' in data) || (data.teleponDesa is string && data.teleponDesa.size() <= 50))
+        && (!('nipKepalaDesa' in data) || (data.nipKepalaDesa is string && data.nipKepalaDesa.size() <= 50))
+        && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 900000))
+        && (!('logoKabupatenUrl' in data) || (data.logoKabupatenUrl is string && data.logoKabupatenUrl.size() <= 900000));
+    }
+
+    // Validation Blueprint: Admin Config
+    function isValidAdminConfig(data) {
+      return data.keys().hasAll(['username', 'password'])
+        && data.keys().hasOnly(['username', 'password'])
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 64
+        && data.password is string && data.password.size() >= 1 && data.password.size() <= 128;
+    }
+
+    // Validation Blueprint: Backup Snapshot
+    function isValidBackup(data) {
+      return data.keys().hasAll(['id', 'label', 'timestamp', 'count', 'sizeKb', 'type', 'residentsData'])
+        && data.keys().hasOnly(['id', 'label', 'timestamp', 'count', 'sizeKb', 'type', 'residentsData', 'profileData'])
+        && isValidId(data.id)
+        && data.label is string && data.label.size() <= 250
+        && data.timestamp is string && data.timestamp.size() <= 64
+        && data.count is number
+        && data.sizeKb is number
+        && data.type is string && data.type in ['auto', 'manual', 'pre-import']
+        && data.residentsData is list && data.residentsData.size() <= 2000
+        && (data.residentsData.size() == 0 || data.residentsData[0] is map)
+        && (!('profileData' in data) || data.profileData is map);
+    }
+
+    // Validation Blueprint: System Config
+    function isValidSystemConfig(data) {
+      return data.keys().hasOnly(['enabled', 'frequency', 'autoDownloadExcel', 'cloudSyncEnabled', 'lastBackupTime', 'seeded', 'seededAt'])
+        && (!('enabled' in data) || data.enabled is bool)
+        && (!('frequency' in data) || (data.frequency is string && data.frequency in ['realtime', 'daily', 'weekly']))
+        && (!('autoDownloadExcel' in data) || data.autoDownloadExcel is bool)
+        && (!('cloudSyncEnabled' in data) || data.cloudSyncEnabled is bool)
+        && (!('lastBackupTime' in data) || (data.lastBackupTime is string && data.lastBackupTime.size() <= 64))
+        && (!('seeded' in data) || data.seeded is bool)
+        && (!('seededAt' in data) || (data.seededAt is string && data.seededAt.size() <= 64));
+    }
+
+    // Connection test endpoint
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Residents collection
+    match /residents/{residentId} {
+      allow list: if true;
+      allow get: if isValidId(residentId);
+      allow create: if isValidId(residentId) && isValidResident(incoming()) && incoming().id == residentId;
+      allow update: if isValidId(residentId) && isValidResident(incoming()) && incoming().id == existing().id;
+      allow delete: if isValidId(residentId);
+    }
+
+    // Village profile document
+    match /village_profile/{profileId} {
+      allow list: if true;
+      allow get: if isValidId(profileId);
+      allow create: if isValidId(profileId) && isValidVillageProfile(incoming());
+      allow update: if isValidId(profileId) && isValidVillageProfile(incoming());
+      allow delete: if false;
+    }
+
+    // Admin configuration (username/password for custom app lock gate)
+    match /admin_config/{configId} {
+      allow list: if true;
+      allow get: if isValidId(configId);
+      allow create: if isValidId(configId) && isValidAdminConfig(incoming());
+      allow update: if isValidId(configId) && isValidAdminConfig(incoming());
+      allow delete: if false;
+    }
+
+    // Backups snapshot collection
+    match /backups/{backupId} {
+      allow list: if true;
+      allow get: if isValidId(backupId);
+      allow create: if isValidId(backupId) && isValidBackup(incoming()) && incoming().id == backupId;
+      allow update: if isValidId(backupId) && isValidBackup(incoming()) && incoming().id == existing().id;
+      allow delete: if isValidId(backupId);
+    }
+
+    // System configuration (auto-backup & initialization flags)
+    match /system_config/{configId} {
+      allow list: if true;
+      allow get: if isValidId(configId);
+      allow create: if isValidId(configId) && isValidSystemConfig(incoming());
+      allow update: if isValidId(configId) && isValidSystemConfig(incoming());
+      allow delete: if false;
     }
   }
 }

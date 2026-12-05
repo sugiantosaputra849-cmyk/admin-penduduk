@@ -43,7 +43,9 @@ export function HeaderSidebar({ onOpenAddModal, onOpenShareModal }: HeaderSideba
     setIsAuthModalOpen,
     requireAdmin,
     isCloudSynced,
-    cloudStatusText
+    isSyncing,
+    cloudStatusText,
+    syncError
   } = useResidents();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -312,10 +314,22 @@ export function HeaderSidebar({ onOpenAddModal, onOpenShareModal }: HeaderSideba
               <span className="font-semibold text-slate-300">Kab. {villageProfile.kabupaten}</span>
             </div>
             <p className="text-[11px] text-slate-400">Kec. {villageProfile.kecamatan} • Kode Pos {villageProfile.kodePos}</p>
-            <div className="mt-2 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px]" title={cloudStatusText}>
-              <span className="flex items-center space-x-1.5 font-medium text-emerald-400">
-                <Cloud className="w-3 h-3 text-emerald-400 animate-pulse" />
-                <span>{isCloudSynced ? 'Database Real-Time' : 'Offline Mode'}</span>
+            <div className="mt-2 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px]" title={syncError ? `${cloudStatusText}: ${syncError}` : cloudStatusText}>
+              <span className={`flex items-center space-x-1.5 font-medium ${
+                isSyncing
+                  ? 'text-amber-400'
+                  : isCloudSynced
+                  ? 'text-emerald-400'
+                  : 'text-rose-400'
+              }`}>
+                <Cloud className={`w-3 h-3 ${isSyncing || isCloudSynced ? 'animate-pulse' : ''}`} />
+                <span>
+                  {isSyncing
+                    ? 'Menyinkronkan...'
+                    : isCloudSynced
+                    ? 'Firebase Real-Time'
+                    : 'Offline Mode'}
+                </span>
               </span>
               <span className="text-slate-400">Thn {villageProfile.tahunPendataan}</span>
             </div>

@@ -15,6 +15,7 @@ import { PrintModal, PrintMode } from '@/components/PrintModal';
 import { ShareLinkModal } from '@/components/ShareLinkModal';
 import { AdminLoginModal } from '@/components/AdminLoginModal';
 import { AppLockGate } from '@/components/AppLockGate';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Resident, KartuKeluargaData } from '@/types/resident';
 
 function AppContent() {
@@ -206,8 +207,10 @@ function AppContent() {
 
 export default function Home() {
   return (
-    <ResidentProvider>
-      <AppContent />
-    </ResidentProvider>
+    <ErrorBoundary>
+      <ResidentProvider>
+        <AppContent />
+      </ResidentProvider>
+    </ErrorBoundary>
   );
 }

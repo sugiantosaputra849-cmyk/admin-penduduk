@@ -16,9 +16,11 @@ import {
   Share2,
   Globe,
   Copy,
+  Cloud,
   Check
 } from 'lucide-react';
 import { DEFAULT_LOGO_KABUPATEN_SVG, DEFAULT_LOGO_DESA_SVG } from '@/lib/seed-data';
+import { VillageProfile } from '@/types/resident';
 
 interface SettingsViewProps {
   onOpenShareModal?: () => void;
@@ -31,27 +33,54 @@ export function SettingsView({ onOpenShareModal }: SettingsViewProps) {
     resetDatabase,
     adminCredentials,
     updateAdminCredentials,
-    requireAdmin
+    requireAdmin,
+    isCloudSynced,
+    isSyncing,
+    cloudStatusText,
+    lastCloudSyncAt,
+    syncAllToFirebase
   } = useResidents();
 
-  const [formProfile, setFormProfile] = useState({ ...villageProfile });
-  const [adminUsername, setAdminUsername] = useState(adminCredentials.username);
-  const [adminPassword, setAdminPassword] = useState(adminCredentials.password);
+  const [draftProfile, setDraftProfile] = useState<Partial<VillageProfile>>({});
+  const formProfile = { ...villageProfile, ...draftProfile };
+  const setFormProfile = (
+    updater: VillageProfile | ((prev: VillageProfile) => VillageProfile)
+  ) => {
+    setDraftProfile((prevDraft) => {
+      const current = { ...villageProfile, ...prevDraft };
+      const next = typeof updater === 'function' ? updater(current) : updater;
+      return next;
+    });
+  };
+
+  const [draftUsername, setDraftUsername] = useState<string | null>(null);
+  const [draftPassword, setDraftPassword] = useState<string | null>(null);
+  const adminUsername = draftUsername ?? adminCredentials.username;
+  const adminPassword = draftPassword ?? adminCredentials.password;
+
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [adminSaveSuccess, setAdminSaveSuccess] = useState(false);
+  const [uploadError, setUploadError] = useState<string>('');
+  const [adminError, setAdminError] = useState<string>('');
+  const [syncNotice, setSyncNotice] = useState<string>('');
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, fieldKey: 'logoKabupatenUrl' | 'logoUrl') => {
     const file = e.target.files?.[0];
+    setUploadError('');
     if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        alert('Ukuran berkas logo terlalu besar. Maksimal 2MB.');
+      if (file.size > 650 * 1024) {
+        setUploadError('Ukuran berkas logo terlalu besar untuk sinkronisasi cloud Firestore. Maksimal 650KB.');
         return;
       }
       const reader = new FileReader();
       reader.onload = (event) => {
         const result = event.target?.result as string;
         if (result) {
+          if (result.length > 880000) {
+            setUploadError('Data gambar logo melebihi batas ukuran Firestore (900 KB). Silakan gunakan file lebih kecil.');
+            return;
+          }
           setFormProfile((prev) => ({ ...prev, [fieldKey]: result }));
         }
       };
@@ -61,6 +90,7 @@ export function SettingsView({ onOpenShareModal }: SettingsViewProps) {
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
+    setUploadError('');
     requireAdmin(() => {
       const finalProfile = {
         ...formProfile,
@@ -68,7 +98,7 @@ export function SettingsView({ onOpenShareModal }: SettingsViewProps) {
         logoKabupatenUrl: formProfile.logoKabupatenUrl && formProfile.logoKabupatenUrl.trim() !== '' ? formProfile.logoKabupatenUrl : DEFAULT_LOGO_KABUPATEN_SVG
       };
       updateVillageProfile(finalProfile);
-      setFormProfile(finalProfile);
+      setDraftProfile({});
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     });
@@ -76,8 +106,9 @@ export function SettingsView({ onOpenShareModal }: SettingsViewProps) {
 
   const handleSaveAdminCreds = (e: React.FormEvent) => {
     e.preventDefault();
+    setAdminError('');
     if (!adminUsername.trim() || !adminPassword) {
-      alert('Username dan Password tidak boleh kosong.');
+      setAdminError('Username dan Password tidak boleh kosong.');
       return;
     }
     requireAdmin(() => {
@@ -85,8 +116,18 @@ export function SettingsView({ onOpenShareModal }: SettingsViewProps) {
         username: adminUsername.trim(),
         password: adminPassword
       });
+      setDraftUsername(null);
+      setDraftPassword(null);
       setAdminSaveSuccess(true);
       setTimeout(() => setAdminSaveSuccess(false), 3000);
+    });
+  };
+
+  const handleManualFirebaseSync = () => {
+    requireAdmin(async () => {
+      const res = await syncAllToFirebase();
+      setSyncNotice(res.message);
+      setTimeout(() => setSyncNotice(''), 5000);
     });
   };
 
@@ -225,6 +266,11 @@ export function SettingsView({ onOpenShareModal }: SettingsViewProps) {
                 <ImageIcon className="w-4 h-4 text-emerald-600" />
                 <h4 className="font-bold text-slate-800 text-xs">Logo Resmi & Lambang (Kop Surat & Cetak Dokumen)</h4>
               </div>
+              {uploadError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-medium">
+                  {uploadError}
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Logo Kabupaten */}
@@ -441,6 +487,11 @@ export function SettingsView({ onOpenShareModal }: SettingsViewProps) {
                 <span>Username & Password Admin berhasil diperbarui dan disimpan!</span>
               </div>
             )}
+            {adminError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium">
+                {adminError}
+              </div>
+            )}
 
             <div className="space-y-3 text-xs">
               <div>
@@ -449,7 +500,7 @@ export function SettingsView({ onOpenShareModal }: SettingsViewProps) {
                   type="text"
                   required
                   value={adminUsername}
-                  onChange={(e) => setAdminUsername(e.target.value)}
+                  onChange={(e) => setDraftUsername(e.target.value)}
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none"
                   id="settings-admin-username-input"
                 />
@@ -461,7 +512,7 @@ export function SettingsView({ onOpenShareModal }: SettingsViewProps) {
                   type="password"
                   required
                   value={adminPassword}
-                  onChange={(e) => setAdminPassword(e.target.value)}
+                  onChange={(e) => setDraftPassword(e.target.value)}
                   placeholder="Masukkan password admin baru..."
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none"
                   id="settings-admin-password-input"
@@ -480,6 +531,44 @@ export function SettingsView({ onOpenShareModal }: SettingsViewProps) {
               </div>
             </div>
           </form>
+
+          {/* Firebase Cloud Sync Card */}
+          <div className="bg-white rounded-2xl p-5 border border-emerald-200 shadow-xs space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-slate-900 text-sm flex items-center space-x-2">
+                <Cloud className={`w-4 h-4 ${isCloudSynced ? 'text-emerald-600' : 'text-amber-500'}`} />
+                <span>Sinkronisasi Firebase</span>
+              </h3>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                isCloudSynced ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+              }`}>
+                {isCloudSynced ? 'Real-Time Aktif' : 'Offline Cache'}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              {cloudStatusText}
+              {lastCloudSyncAt && (
+                <span className="block text-[10px] text-slate-400 mt-1">
+                  Sinkron terakhir: {new Date(lastCloudSyncAt).toLocaleString('id-ID')}
+                </span>
+              )}
+            </p>
+            {syncNotice && (
+              <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-[11px] text-emerald-800 font-medium">
+                {syncNotice}
+              </div>
+            )}
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={handleManualFirebaseSync}
+              className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-600 disabled:opacity-60 text-white font-bold text-xs rounded-xl transition flex items-center justify-center space-x-2"
+              id="settings-firebase-sync-btn"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              <span>{isSyncing ? 'Menyinkronkan...' : 'Sinkronkan Semua ke Firebase'}</span>
+            </button>
+          </div>
 
           {/* Danger Zone / Reset */}
           <div className="bg-white rounded-2xl p-5 border border-rose-200 shadow-xs space-y-3">
